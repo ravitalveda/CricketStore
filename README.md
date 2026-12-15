@@ -50,6 +50,6 @@ The demo identifies a shopper by a browser-generated `X-User-Id` header. Product
 
 The persisted LiteDB demo uses one serialized store-state document so a single process can atomically replace the full state under a lock. This keeps local setup simple and makes restart/idempotency behavior demonstrable. It is not a horizontally scalable production data model: the state document grows with orders and carts, and the in-process lock does not coordinate multiple API replicas. Read [DESIGN.md](DESIGN.md) before treating this as production-ready. Authentication/authorization, payment processing, shipping calculation, inventory reservations across replicas, and real franchise tenancy are intentionally not implemented.
 
-## Decisions and AI disclosure
+## Decisions
 
-Architecture, persistence/concurrency, tenancy evolution, assumptions, and limitations are in [DESIGN.md](DESIGN.md). Tool usage is listed in [AI-USAGE.md](AI-USAGE.md).
+Architecture, persistence/concurrency, tenancy evolution, assumptions, and limitations are in [DESIGN.md](DESIGN.md).
