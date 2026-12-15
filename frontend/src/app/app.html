@@ -1,0 +1,291 @@
+<main class="store-shell">
+  <header class="topbar">
+    <a class="brand" href="#" (click)="$event.preventDefault(); view.set('shop')">
+      <span class="brand-icon" aria-hidden="true">IPL</span>
+      <span>Boundary <strong>Store</strong><small>OFFICIAL FRANCHISE MERCHANDISE</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <button type="button" [class.active]="view() === 'shop'" (click)="view.set('shop')">Shop</button>
+      <button type="button" [class.active]="view() === 'orders'" (click)="openOrders()">My orders</button>
+      <button type="button" class="cart-nav" [class.active]="view() === 'cart'" (click)="view.set('cart')">
+        Cart <span>{{ cartCount() }}</span>
+      </button>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">THE GAME. THE PRIDE. THE GEAR.</span>
+      <h1>Wear your<br /><em>innings.</em></h1>
+      <p>Official team merchandise for the fans who make every match unforgettable.</p>
+      <button class="primary-button hero-button" type="button" (click)="view.set('shop')">
+        Explore the collection <span aria-hidden="true">↘</span>
+      </button>
+    </div>
+    <div class="hero-art" role="img" aria-label="Illustration of an IPL match-day jersey">
+      <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+      <div class="jersey"><span class="jersey-mark">MI</span><span class="jersey-number">45</span></div>
+      <span class="hero-sticker">MATCH<br />DAY<br /><b>READY</b></span>
+      <div class="hero-caption"><span>01 — 04</span><span>FAN FAVOURITES</span></div>
+    </div>
+  </section>
+
+  <section class="content-section" aria-label="Store content">
+    @if (error()) {
+      <div class="alert error-alert" role="alert">
+        <span>{{ error() }}</span>
+        @if (retryAction()) {
+          <button type="button" (click)="retry()">Retry</button>
+        }
+      </div>
+    }
+    @if (notice()) {
+      <p class="alert success-alert" role="status">{{ notice() }}</p>
+    }
+
+    @if (view() === 'shop') {
+      <section aria-labelledby="catalogue-heading">
+        <div class="section-heading">
+          <div><span class="eyebrow">SHOP BY TEAM</span><h2 id="catalogue-heading">Find your side.</h2></div>
+          <span class="result-count">{{ products()?.totalCount ?? 0 }} fan essentials</span>
+        </div>
+        <form class="filters" (ngSubmit)="applyFilters()">
+          <label class="search-field">
+            <span class="sr-only">Search merchandise</span>
+            <span aria-hidden="true">⌕</span>
+            <input
+              name="searchText"
+              [ngModel]="searchText()"
+              (ngModelChange)="searchText.set($event)"
+              placeholder="Search jerseys, caps, flags..." />
+          </label>
+          <label>
+            <span class="sr-only">Product type</span>
+            <select name="productType" [ngModel]="type()" (ngModelChange)="changeType($event)">
+              <option value="">All gear</option>
+              <option value="Jersey">Jerseys</option>
+              <option value="Cap">Caps</option>
+              <option value="Flag">Flags</option>
+              <option value="SignedPhotograph">Signed photographs</option>
+            </select>
+          </label>
+          <label>
+            <span class="sr-only">Franchise</span>
+            <select name="franchise" [ngModel]="franchise()" (ngModelChange)="changeFranchise($event)">
+              <option value="">All franchises</option>
+              @for (team of franchises; track team) {
+                <option [value]="team">{{ team }}</option>
+              }
+            </select>
+          </label>
+          <button class="primary-button filter-button" type="submit">Search</button>
+        </form>
+
+        @if (isLoading() && !products()) {
+          <div class="loading-state" role="status">Loading the collection…</div>
+        }
+        @if (!isLoading() && products()?.items?.length === 0) {
+          <div class="empty-state">No gear matched that search. Try another team or product.</div>
+        }
+        @if (products(); as productPage) {
+          <div class="product-grid">
+            @for (product of productPage.items; track product.id) {
+              <article class="product-card">
+                <button
+                  type="button"
+                  [ngClass]="['product-visual', visualClass(product)]"
+                  [attr.aria-label]="'View ' + product.name"
+                  (click)="showProduct(product)">
+                  <span class="team-initial">{{ teamInitial(product.franchise) }}</span>
+                  <span class="product-type">{{ product.type === 'SignedPhotograph' ? 'LIMITED EDITION' : product.type.toUpperCase() }}</span>
+                  @if (product.type === 'Jersey') {
+                    <span class="visual-shirt"><i>{{ teamInitial(product.franchise) }}</i></span>
+                  } @else if (product.type === 'Cap') {
+                    <span class="visual-cap">⌒</span>
+                  } @else if (product.type === 'Flag') {
+                    <span class="visual-flag">⚑</span>
+                  } @else {
+                    <span class="visual-photo">✦</span>
+                  }
+                  <span class="view-product">Quick view <b aria-hidden="true">↗</b></span>
+                </button>
+                <div class="product-info">
+                  <span class="team-name">{{ product.franchise }}</span>
+                  <button class="product-name" type="button" (click)="showProduct(product)">{{ product.name }}</button>
+                  <div class="product-purchase">
+                    <div>
+                      <strong>{{ product.price | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong>
+                      <small [class.out-of-stock]="product.stock === 0">{{ product.availabilityLabel }}</small>
+                    </div>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Add ' + product.name + ' to cart'"
+                      [disabled]="product.stock === 0 || isWorking()"
+                      (click)="addProduct(product)">
+                      {{ workingKey() === 'cart-' + product.id ? '…' : '+' }}
+                    </button>
+                  </div>
+                </div>
+              </article>
+            }
+          </div>
+        }
+        <div class="pagination">
+          <button type="button" [disabled]="productTokenHistory().length === 0 || isLoading()" (click)="goToPreviousProducts()">← Previous</button>
+          <span>Page {{ productTokenHistory().length + 1 }}</span>
+          <button type="button" [disabled]="!products()?.nextToken || isLoading()" (click)="goToNextProducts()">Next →</button>
+        </div>
+      </section>
+    }
+
+    @if (view() === 'cart') {
+      <section class="cart-view" aria-labelledby="cart-heading">
+        <div class="section-heading">
+          <div><span class="eyebrow">YOUR MATCH-DAY KIT</span><h2 id="cart-heading">Shopping cart.</h2></div>
+        </div>
+        @if (isCartLoading()) {
+          <p class="loading-state" role="status">Loading your cart…</p>
+        } @else if (cart()?.lines?.length === 0) {
+          <div class="empty-state">
+            Your cart is waiting for a little team spirit.
+            <button type="button" (click)="view.set('shop')">Browse merchandise</button>
+          </div>
+        } @else if (cart(); as cartData) {
+          <div class="cart-layout">
+            <div class="cart-lines">
+              @for (line of cartData.lines; track line.productId) {
+                <article class="cart-line">
+                  <div [ngClass]="['cart-thumb', visualClassForId(line.productId)]" aria-hidden="true">{{ teamInitial(line.productName) }}</div>
+                  <div class="cart-product">
+                    <strong>{{ line.productName }}</strong>
+                    <small>{{ line.unitPrice | currency:'INR':'symbol':'1.2-2':'en-IN' }} each · {{ line.availableStock }} currently available</small>
+                    @if (line.priceChanged || line.stockChanged) {
+                      <span class="changed-warning">
+                        @if (line.priceChanged) {
+                          Price is now {{ line.currentUnitPrice | currency:'INR':'symbol':'1.2-2':'en-IN' }}.
+                        }
+                        @if (line.stockChanged) {
+                          Stock changed since you added this item.
+                        }
+                      </span>
+                    }
+                  </div>
+                  <div class="quantity-control" [attr.aria-label]="'Quantity for ' + line.productName">
+                    <button type="button" aria-label="Decrease quantity" [disabled]="line.quantity <= 1 || isWorking()" (click)="changeCartLine(line.productId, line.quantity - 1)">−</button>
+                    <span>{{ line.quantity }}</span>
+                    <button type="button" aria-label="Increase quantity" [disabled]="line.quantity >= 10 || line.quantity >= line.availableStock || isWorking()" (click)="changeCartLine(line.productId, line.quantity + 1)">+</button>
+                  </div>
+                  <strong class="line-total">{{ line.lineTotal | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong>
+                  <button class="remove-button" type="button" [disabled]="isWorking()" [attr.aria-label]="'Remove ' + line.productName" (click)="changeCartLine(line.productId, null)">Remove</button>
+                </article>
+              }
+            </div>
+            <aside class="order-summary">
+              <h3>Order summary</h3>
+              <p><span>Merchandise total</span><strong>{{ cartData.total | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></p>
+              <p><span>Shipping</span><span>Calculated at dispatch</span></p>
+              <div class="summary-total"><span>Total</span><strong>{{ cartData.total | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></div>
+              <small>Prices include applicable taxes. Shipping is not charged in this demo.</small>
+              @if (cartData.requiresAcceptance) {
+                <button class="secondary-button" [disabled]="isWorking()" type="button" (click)="acceptCartChanges()">Accept updated prices &amp; stock</button>
+              }
+              <button class="primary-button checkout-button" [disabled]="cartData.requiresAcceptance || isWorking()" type="button" (click)="checkout()">
+                {{ workingKey() === 'checkout' ? 'Confirming order…' : 'Place order' }} <span aria-hidden="true">→</span>
+              </button>
+              <button class="text-button" type="button" (click)="view.set('shop')">Continue shopping</button>
+            </aside>
+          </div>
+        }
+      </section>
+    }
+
+    @if (view() === 'orders') {
+      <section class="orders-view" aria-labelledby="orders-heading">
+        <div class="section-heading">
+          <div><span class="eyebrow">YOUR PAST PURCHASES</span><h2 id="orders-heading">Order history.</h2></div>
+        </div>
+        <form class="date-filters" (ngSubmit)="applyOrderDates()">
+          <label>From
+            <input type="date" name="orderFrom" [ngModel]="orderFrom()" (ngModelChange)="changeOrderDates($event, orderTo())" />
+          </label>
+          <label>To
+            <input type="date" name="orderTo" [ngModel]="orderTo()" (ngModelChange)="changeOrderDates(orderFrom(), $event)" />
+          </label>
+          <button type="submit" class="secondary-button">Filter dates</button>
+        </form>
+        @if (isLoading() && orders().length === 0) {
+          <p class="loading-state" role="status">Loading your orders…</p>
+        } @else if (orders().length === 0) {
+          <div class="empty-state">No orders found for this date range.</div>
+        } @else {
+          <div class="order-list">
+            @for (order of orders(); track order.id) {
+              <article class="order-card">
+                <div class="order-heading">
+                  <div>
+                    <span>ORDER {{ order.id.slice(0, 8).toUpperCase() }}</span>
+                    <strong>{{ order.createdAtUtc | date:'medium':'Asia/Kolkata' }} IST</strong>
+                  </div>
+                  <b>{{ order.total | currency:'INR':'symbol':'1.2-2':'en-IN' }}</b>
+                </div>
+                @for (line of order.lines; track line.productId) {
+                  <div class="order-line">
+                    <span>{{ line.quantity }} × {{ line.productName }} <small>at {{ line.unitPrice | currency:'INR':'symbol':'1.2-2':'en-IN' }}</small></span>
+                    <strong>{{ line.lineTotal | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        }
+        @if (orders().length > 0) {
+          <div class="pagination">
+            <button type="button" [disabled]="orderTokenHistory().length === 0 || isLoading()" (click)="goToPreviousOrders()">← Previous</button>
+            <span>Page {{ orderTokenHistory().length + 1 }}</span>
+            <button type="button" [disabled]="!ordersNextToken() || isLoading()" (click)="goToNextOrders()">Next →</button>
+          </div>
+        }
+      </section>
+    }
+  </section>
+
+  <footer class="site-footer">
+    <a class="brand footer-brand" href="#" (click)="$event.preventDefault(); view.set('shop')">
+      <span class="brand-icon" aria-hidden="true">IPL</span><span>Boundary <strong>Store</strong></span>
+    </a>
+    <span>For the love of the game. Merchandise demo · Prices in INR</span>
+  </footer>
+
+  @if (selectedProduct(); as product) {
+    <div class="modal-backdrop" role="presentation" (mousedown)="closeModalOnBackdrop($event)">
+      <section class="product-modal" role="dialog" aria-modal="true" aria-labelledby="modal-product-name" (keydown.escape)="closeProduct()">
+        <button type="button" class="modal-close" aria-label="Close product details" (click)="closeProduct()">×</button>
+        <div [ngClass]="['modal-visual', visualClass(product)]" aria-hidden="true">
+          <span class="team-initial">{{ teamInitial(product.franchise) }}</span>
+          <span class="product-type">{{ product.type === 'SignedPhotograph' ? 'LIMITED EDITION' : product.type.toUpperCase() }}</span>
+          @if (product.type === 'Jersey') {
+            <span class="visual-shirt"><i>{{ teamInitial(product.franchise) }}</i></span>
+          } @else if (product.type === 'Cap') {
+            <span class="visual-cap">⌒</span>
+          } @else if (product.type === 'Flag') {
+            <span class="visual-flag">⚑</span>
+          } @else {
+            <span class="visual-photo">✦</span>
+          }
+        </div>
+        <div class="modal-details">
+          <span class="team-name">{{ product.franchise }}</span>
+          <h2 id="modal-product-name">{{ product.name }}</h2>
+          <p>{{ product.description }}</p>
+          <strong class="modal-price">{{ product.price | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong>
+          <p [class.out-of-stock]="product.stock === 0" [class.stock-label]="product.stock > 0">
+            {{ product.availabilityLabel }}{{ product.type === 'SignedPhotograph' ? ' · Limited edition' : '' }}
+          </p>
+          <button class="primary-button checkout-button" type="button" [disabled]="product.stock === 0 || isWorking()" (click)="closeProduct(); addProduct(product)">
+            Add to cart <span aria-hidden="true">+</span>
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+</main>

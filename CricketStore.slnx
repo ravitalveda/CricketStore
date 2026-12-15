@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CricketStore.Api/CricketStore.Api.csproj" />
+  <Project Path="CricketStore.Tests/CricketStore.Tests.csproj" />
+</Solution>
